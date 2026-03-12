@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiple Timer Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="number"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.remove-btn {
+            background: #e74c3c;
+            padding: 12px 20px;
+        }
+
+        button.remove-btn:hover {
+            background: #c0392b;
+        }
+
+        .add-timer-btn {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .timers-display {
+            margin-top: 30px;
+        }
+
+        .timer-item {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .timer-item.finished {
+            background: #d4edda;
+            border: 2px solid #28a745;
+        }
+
+        .timer-info {
+            flex: 1;
+        }
+
+        .timer-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .timer-time {
+            font-size: 24px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .timer-item.finished .timer-time {
+            color: #28a745;
+        }
+
+        .status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .status.running {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status.finished {
+            background: #28a745;
+            color: white;
+        }
+
+        .start-btn {
+            width: 100%;
+            font-size: 18px;
+            padding: 15px;
+            background: #28a745;
+            margin-top: 20px;
+        }
+
+        .start-btn:hover {
+            background: #218838;
+        }
+
+        .start-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+            font-style: italic;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .controls button {
+            flex: 1;
+        }
+
+        .stop-btn {
+            background: #dc3545;
+        }
+
+        .stop-btn:hover {
+            background: #c82333;
+        }
+
+        .reset-btn {
+            background: #6c757d;
+        }
+
+        .reset-btn:hover {
+            background: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⏰ Multiple Timer Manager</h1>
+        
+        <div class="input-section" id="inputSection">
+            <div id="timerInputs"></div>
+            <button class="add-timer-btn" onclick="addTimerInput()">+ Add Timer</button>
+            <button class="start-btn" onclick="startTimers()">Start All Timers</button>
+        </div>
+
+        <div class="timers-display" id="timersDisplay" style="display: none;">
+            <div id="timersList"></div>
+            <div class="controls">
+                <button class="stop-btn" onclick="stopTimers()">Stop</button>
+                <button class="reset-btn" onclick="resetTimers()">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let timerInputCount = 0;
+        let timers = [];
+        let startTime = null;
+        let intervalId = null;
+
+        // Add initial timer input
+        addTimerInput();
+
+        function addTimerInput() {
+            timerInputCount++;
+            const inputsContainer = document.getElementById('timerInputs');
+            const inputGroup = document.createElement('div');
+            inputGroup.className = 'input-group';
+            inputGroup.id = `input-${timerInputCount}`;
+            inputGroup.innerHTML = `
+                <input type="number" placeholder="Seconds (e.g., 10)" min="1" id="timer-${timerInputCount}">
+                <button class="remove-btn" onclick="removeTimerInput(${timerInputCount})">Remove</button>
+            `;
+            inputsContainer.appendChild(inputGroup);
+        }
+
+        function removeTimerInput(id) {
+            const inputGroup = document.getElementById(`input-${id}`);
+            if (inputGroup) {
+                inputGroup.remove();
+            }
+        }
+
+        function startTimers() {
+            timers = [];
+            const inputs = document.querySelectorAll('input[type="number"]');
+            
+            inputs.forEach((input, index) => {
+                const seconds = parseInt(input.value);
+                if (seconds && seconds > 0) {
+                    timers.push({
+                        id: index + 1,
+                        duration: seconds,
+                        finished: false
+                    });
+                }
+            });
+
+            if (timers.length === 0) {
+                alert('Please add at least one timer with a valid duration!');
+                return;
+            }
+
+            document.getElementById('inputSection').style.display = 'none';
+            document.getElementById('timersDisplay').style.display = 'block';
+
+            startTime = Date.now();
+            updateTimers();
+            intervalId = setInterval(updateTimers, 100);
+        }
+
+        function updateTimers() {
+            const currentTime = Math.floor((Date.now() - startTime) / 1000);
+            const timersList = document.getElementById('timersList');
+            timersList.innerHTML = '';
+
+            let allFinished = true;
+
+            timers.forEach(timer => {
+                const timeLeft = timer.duration - currentTime;
+                const isFinished = timeLeft <= 0;
+
+                if (!isFinished) {
+                    allFinished = false;
+                }
+
+                if (!timer.finished && isFinished) {
+                    timer.finished = true;
+                    playSound();
+                }
+
+                const timerItem = document.createElement('div');
+                timerItem.className = `timer-item ${isFinished ? 'finished' : ''}`;
+                timerItem.innerHTML = `
+                    <div class="timer-info">
+                        <div class="timer-name">Timer ${timer.id} (${timer.duration}s)</div>
+                        <div class="timer-time">${isFinished ? '✓ Done!' : formatTime(timeLeft)}</div>
+                    </div>
+                    <div class="status ${isFinished ? 'finished' : 'running'}">
+                        ${isFinished ? 'Finished' : 'Running'}
+                    </div>
+                `;
+                timersList.appendChild(timerItem);
+            });
+
+            if (allFinished) {
+                clearInterval(intervalId);
+            }
+        }
+
+        function formatTime(seconds) {
+            if (seconds < 0) seconds = 0;
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function playSound() {
+            // Create a simple beep sound using Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        function stopTimers() {
+            if (intervalId) {
+                clearInterval(intervalId);
+            }
+        }
+
+        function resetTimers() {
+            if (intervalId) {
+                clearInterval(intervalId);
+            }
+            document.getElementById('inputSection').style.display = 'block';
+            document.getElementById('timersDisplay').style.display = 'none';
+            document.getElementById('timerInputs').innerHTML = '';
+            timerInputCount = 0;
+            addTimerInput();
+        }
+    </script>
+</body>
+</html>
